@@ -2,8 +2,29 @@ const STORAGE_KEY = "workjournal.tracker";
 
 const MS_PER_HOUR = 3600 * 1000;
 
-/** A work session, as epoch milliseconds. `tag` is absent when untagged. */
-export type Interval = { start: number; end: number; tag?: string };
+/**
+ * A work session, as epoch milliseconds. `tag` is absent when untagged.
+ *
+ * `id` is the identity used to merge journals and, later, to sync rows; `start`
+ * is not, because merging two devices can legitimately produce two different
+ * sessions that began at the same instant. `updatedAt` is the tie-breaker when
+ * both sides changed the same session.
+ */
+export type Interval = {
+  id: string;
+  start: number;
+  end: number;
+  tag?: string;
+  updatedAt: number;
+};
+
+/** The running session's stand-in id: it has no row until Stop commits it. */
+export const LIVE_ID = "live";
+
+/** randomUUID needs a secure context; fall back so http:// hosts still work. */
+export const newId = (): string =>
+  globalThis.crypto?.randomUUID?.() ??
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export type TrackerState = {
   version: 2;
@@ -29,7 +50,10 @@ export const normalizeTag = (tag: string): string | undefined => tag.trim() || u
 
 export const UNTAGGED = "(untagged)";
 
-export const hoursOf = ({ start, end }: Interval) => (end - start) / MS_PER_HOUR;
+/** Anything with a start and end: an Interval, a DaySegment, a bare span. */
+type Span = { start: number; end: number };
+
+export const hoursOf = ({ start, end }: Span) => (end - start) / MS_PER_HOUR;
 
 export const totalHours = (
   intervals: Interval[],
@@ -73,12 +97,14 @@ export type DaySegment = {
   continuesFromPrevDay: boolean;
   continuesNextDay: boolean;
   tag?: string;
-  /** Start of the interval this was split from — the identity used to retag it. */
+  /** Id of the interval this was split from — the identity used to retag it. */
+  sourceId: string;
+  /** Start of that interval, for labelling the segment's parent session. */
   sourceStart: number;
 };
 
 export const splitByDay = (interval: Interval, isLive = false): DaySegment[] => {
-  const { start, end, tag } = interval;
+  const { start, end, tag, id } = interval;
   if (!(end > start)) return [];
 
   const segments: DaySegment[] = [];
@@ -93,6 +119,7 @@ export const splitByDay = (interval: Interval, isLive = false): DaySegment[] => 
       continuesFromPrevDay: cursor > start,
       continuesNextDay: segmentEnd < end,
       tag,
+      sourceId: id,
       sourceStart: start,
     });
     cursor = segmentEnd;
@@ -118,7 +145,16 @@ export const segmentsForWeek = (
   const all = intervals.flatMap((interval) => splitByDay(interval));
   if (isWorking) {
     all.push(
-      ...splitByDay({ start: startTime, end: now, tag: normalizeTag(currentTag) }, true),
+      ...splitByDay(
+        {
+          id: LIVE_ID,
+          start: startTime,
+          end: now,
+          tag: normalizeTag(currentTag),
+          updatedAt: now,
+        },
+        true,
+      ),
     );
   }
 
@@ -204,7 +240,13 @@ export const loadState = (): TrackerState => {
       version: 2,
       isWorking: Boolean(parsed.isWorking),
       startTime: parsed.startTime ?? 0,
-      intervals: parsed.intervals,
+      // id/updatedAt were added after v2 shipped. Backfill rather than discard:
+      // `end` is the best available proxy for when a session was last touched.
+      intervals: parsed.intervals.map((interval) => ({
+        ...interval,
+        id: interval.id ?? newId(),
+        updatedAt: interval.updatedAt ?? interval.end,
+      })),
       // Tags were added after v2 shipped; older v2 saves simply have none.
       currentTag: parsed.currentTag ?? "",
     };

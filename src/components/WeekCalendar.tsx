@@ -46,7 +46,7 @@ type Props = {
   knownTags: string[];
   /** Tag -> hue, from the owner so colours are consistent across weeks. */
   hues: Map<string, number>;
-  onRetag: (sourceStart: number, tag: string) => void;
+  onRetag: (sourceId: string, tag: string) => void;
 };
 
 const WeekCalendar = ({
@@ -111,7 +111,7 @@ const WeekCalendar = ({
   const closeEditor = () => setEditing(null);
 
   const saveEditor = () => {
-    if (editing) onRetag(editing.sourceStart, draft);
+    if (editing) onRetag(editing.sourceId, draft);
     closeEditor();
   };
 
@@ -220,7 +220,7 @@ const WeekCalendar = ({
                   "interval-block",
                   segment.isLive && "is-live",
                   !segment.tag && "is-untagged",
-                  editing?.sourceStart === segment.sourceStart && "is-editing",
+                  editing?.sourceId === segment.sourceId && "is-editing",
                 ]
                   .filter(Boolean)
                   .join(" ");

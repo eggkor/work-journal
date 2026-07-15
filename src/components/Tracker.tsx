@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 
 import {
   knownTags,
+  LIVE_ID,
   loadState,
+  newId,
   normalizeTag,
   saveState,
   tagHues,
   totalHours,
   type Interval,
 } from "../lib/intervals";
+import JournalIO from "./JournalIO";
 import WeekCalendar from "./WeekCalendar";
 
 const Tracker = () => {
@@ -42,7 +45,10 @@ const Tracker = () => {
     if (isWorking) {
       const end = Date.now();
       if (end > startTime) {
-        setIntervals([...intervals, { start: startTime, end, tag: normalizeTag(currentTag) }]);
+        setIntervals([
+          ...intervals,
+          { id: newId(), start: startTime, end, tag: normalizeTag(currentTag), updatedAt: end },
+        ]);
       }
       setStartTime(0);
     } else {
@@ -53,15 +59,17 @@ const Tracker = () => {
     setIsWorking(!isWorking);
   };
 
-  /** Retag by source start: the running session if it matches, else a saved one. */
-  const handleRetag = (sourceStart: number, tag: string) => {
-    if (isWorking && sourceStart === startTime) {
+  /** Retag by id: the running session if it matches, else a saved one. */
+  const handleRetag = (sourceId: string, tag: string) => {
+    if (sourceId === LIVE_ID) {
       setCurrentTag(tag);
       return;
     }
     setIntervals(
       intervals.map((interval) =>
-        interval.start === sourceStart ? { ...interval, tag: normalizeTag(tag) } : interval,
+        interval.id === sourceId
+          ? { ...interval, tag: normalizeTag(tag), updatedAt: Date.now() }
+          : interval,
       ),
     );
   };
@@ -95,6 +103,11 @@ const Tracker = () => {
         knownTags={tags}
         hues={hues}
         onRetag={handleRetag}
+      />
+      <JournalIO
+        intervals={intervals}
+        isWorking={isWorking}
+        onImport={(next) => setIntervals(next)}
       />
     </div>
   );

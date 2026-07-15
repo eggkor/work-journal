@@ -493,6 +493,150 @@
   }
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.journal-io {
+  width: 100%;
+  max-width: 900px;
+  margin: 20px auto 0;
+
+  .journal-io-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    button {
+      font-size: 14px;
+      padding: 4px 12px;
+      border-radius: 5px;
+      color: var(--accent);
+      background: var(--accent-bg);
+      border: 2px solid transparent;
+      transition: border-color 0.3s;
+
+      &:hover:not(:disabled) {
+        border-color: var(--accent-border);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      &:disabled {
+        opacity: 0.45;
+      }
+    }
+  }
+
+  .journal-io-hint,
+  .journal-io-note {
+    font-size: 13px;
+    margin: 0;
+  }
+
+  .journal-io-note {
+    margin-top: 8px;
+  }
+
+  .journal-io-error {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: hsl(0 65% 45%);
+
+    @media (prefers-color-scheme: dark) {
+      color: hsl(0 75% 72%);
+    }
+  }
+}
+
+.import-dialog {
+  margin-top: 12px;
+  padding: 14px 16px;
+  text-align: left;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-bg);
+
+  .import-filename {
+    margin: 0 0 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-h);
+    overflow-wrap: anywhere;
+  }
+
+  .import-summary {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    padding: 0;
+    margin: 0 0 10px;
+    font-size: 14px;
+
+    strong {
+      color: var(--text-h);
+      font-family: var(--mono);
+    }
+  }
+
+  .import-explain {
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .import-buttons {
+    display: flex;
+    gap: 8px;
+
+    button {
+      font-size: 14px;
+      padding: 5px 14px;
+      border-radius: 5px;
+      color: var(--accent);
+      background: var(--bg);
+      border: 1px solid var(--accent-border);
+
+      &:hover {
+        border-color: var(--accent);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      /* Replace destroys data that may exist nowhere else: don't let it read
+         as the same weight as Merge. */
+      &.is-destructive {
+        color: hsl(0 65% 45%);
+        border-color: hsl(0 65% 45% / 0.5);
+
+        &:hover {
+          border-color: hsl(0 65% 45%);
+        }
+        &:focus-visible {
+          outline-color: hsl(0 65% 45%);
+        }
+
+        @media (prefers-color-scheme: dark) {
+          color: hsl(0 75% 72%);
+          border-color: hsl(0 75% 72% / 0.5);
+        }
+      }
+    }
+  }
+}
+
 .ticks {
   position: relative;
   width: 100%;

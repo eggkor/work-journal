@@ -46,6 +46,14 @@ Storage is versioned (`version: 2`). `loadState` discards any save lacking that 
 
 **Tags.** Each interval carries an optional `tag`; `currentTag` holds the running session's tag (typed into the input beside Start) until Stop commits it. Empty/whitespace tags normalize to `undefined`, never `""` — `normalizeTag` is the only place that decides this. Tags are edited after the fact by clicking a block, which calls `onRetag(sourceStart, tag)`; `sourceStart` (the source interval's `start`) is the identity, since a split segment's own `start` is not the interval's.
 
+**Export/import** (`src/lib/journal.ts`, `src/components/JournalIO.tsx`). Export writes a `{ app, schema, exportedAt, intervals }` envelope. `SCHEMA_VERSION` is the *file* format's version and is deliberately separate from the localStorage `version`: a file outlives the browser that wrote it and is the contract a future backend reads, so the two version independently.
+
+Each interval carries a `id` (uuid) and `updatedAt`. **`id` is the identity, not `start`** — merging two devices can legitimately produce different sessions that began in the same millisecond, so `start` stopped being a safe key the moment import existed. Retagging matches on `id` and bumps `updatedAt`; the running session uses the `LIVE_ID` sentinel since it has no row until Stop.
+
+`mergeIntervals` keeps the newer `updatedAt` per id, ties going to the local copy — which is what makes importing the same file twice a no-op. Preserve that property; it is the difference between a safe import and one that duplicates a journal on every re-import. `parseJournal` treats files as untrusted and rejects the *whole* file on any malformed row rather than importing what parses, but tolerates missing `id`/`updatedAt` so a hand-written file works.
+
+These fields exist with Supabase in mind: `id` as primary key, `updatedAt` as the conflict resolver.
+
 `tagHues` assigns each tag a colour **by order of first use**, not by hashing its text. This is deliberate: any hash collides (12 hues, 8 tags → a shared colour is near-certain), and hashing to `% 360` merely trades collisions for near-misses that read as the same colour. Ordering by first use keeps colours both distinct and permanent, since a tag's first use never changes. Always derive it from *all* intervals — deriving from one week's segments would make tags change colour as you page between weeks.
 
 `WeekCalendar` renders 7 day columns × 24 hour rows. Each interval is absolutely positioned within its day column using `top`/`height` as **percentages** of the column, computed by `dayFraction` against the day's real length — so DST days (23h/25h) stay correct. Intervals crossing midnight are cut into per-day segments by `splitByDay` before rendering; a session is otherwise unrenderable in a single day column.
