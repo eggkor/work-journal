@@ -1,36 +1,18 @@
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "workjournal.tracker";
-
-type TrackerState = {
-  isWorking: boolean;
-  time: number;
-  startTime: number;
-};
-
-const loadState = (): TrackerState => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as TrackerState;
-  } catch {
-    // ignore corrupt/unavailable storage and fall back to defaults
-  }
-  return { isWorking: false, time: 0.0, startTime: 0 };
-};
+import { loadState, saveState, totalHours, type Interval } from "../lib/intervals";
+import WeekCalendar from "./WeekCalendar";
 
 const Tracker = () => {
   const initial = loadState();
   const [isWorking, setIsWorking] = useState(initial.isWorking);
-  const [time, setTime] = useState(initial.time);
+  const [intervals, setIntervals] = useState<Interval[]>(initial.intervals);
   const [startTime, setStartTime] = useState(initial.startTime);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ isWorking, time, startTime }),
-    );
-  }, [isWorking, time, startTime]);
+    saveState({ version: 2, isWorking, startTime, intervals });
+  }, [isWorking, startTime, intervals]);
 
   useEffect(() => {
     if (!isWorking) return;
@@ -39,13 +21,12 @@ const Tracker = () => {
     return () => clearInterval(id);
   }, [isWorking]);
 
-  const displayTime = isWorking
-    ? time + (now - startTime) / (3600 * 1000)
-    : time;
+  const displayTime = totalHours(intervals, isWorking, startTime, now);
 
   const handleClick = () => {
     if (isWorking) {
-      setTime(time + (Date.now() - startTime) / (3600 * 1000));
+      const end = Date.now();
+      if (end > startTime) setIntervals([...intervals, { start: startTime, end }]);
       setStartTime(0);
     } else {
       const start = Date.now();
@@ -56,9 +37,15 @@ const Tracker = () => {
   };
 
   return (
-    <div>
+    <div className="tracker">
       <p>Time: {displayTime.toFixed(2)}h</p>
       <button onClick={handleClick} className="counter">{isWorking ? "Stop" : "Start"}</button>
+      <WeekCalendar
+        intervals={intervals}
+        isWorking={isWorking}
+        startTime={startTime}
+        now={now}
+      />
     </div>
   );
 };

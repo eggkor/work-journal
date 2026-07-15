@@ -161,6 +161,176 @@
   }
 }
 
+.tracker {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.week-calendar {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  font-size: 14px;
+
+  .week-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+
+    button {
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      color: var(--accent);
+      background: var(--accent-bg);
+      border: 2px solid transparent;
+      transition: border-color 0.3s;
+
+      &:hover:not(:disabled) {
+        border-color: var(--accent-border);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      &:disabled {
+        opacity: 0.45;
+      }
+    }
+  }
+
+  .week-label {
+    min-width: 190px;
+    text-align: center;
+    color: var(--text-h);
+    font-family: var(--heading);
+  }
+
+  .week-scroll {
+    height: 420px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    @media (max-width: 1024px) {
+      height: 320px;
+    }
+  }
+
+  .week-grid {
+    display: grid;
+    grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr));
+  }
+
+  .gutter-head,
+  .day-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .day-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 6px 2px;
+    border-left: 1px solid var(--border);
+    line-height: 1.25;
+
+    .day-name {
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+    }
+    .day-date {
+      color: var(--text-h);
+      font-family: var(--heading);
+      font-size: 16px;
+    }
+    .day-total {
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    &.is-today .day-date {
+      color: var(--accent);
+    }
+  }
+
+  .hour-gutter {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hour-label {
+    position: relative;
+    font-family: var(--mono);
+    font-size: 11px;
+
+    span {
+      position: absolute;
+      top: -0.55em;
+      right: 6px;
+    }
+
+    /* The 00:00 label would clip against the sticky header. */
+    &:first-child span {
+      top: 2px;
+    }
+  }
+
+  .day-column {
+    position: relative;
+    border-left: 1px solid var(--border);
+  }
+
+  .hour-line {
+    border-bottom: 1px solid var(--border);
+
+    &:nth-child(odd) {
+      background: var(--social-bg);
+    }
+  }
+
+  .interval-block {
+    position: absolute;
+    inset-inline: 2px;
+    min-height: 3px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    cursor: default;
+
+    .interval-time {
+      display: block;
+      padding: 1px 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    &.is-live {
+      border-style: dashed;
+      background: repeating-linear-gradient(
+        45deg,
+        var(--accent-bg),
+        var(--accent-bg) 6px,
+        transparent 6px,
+        transparent 12px
+      );
+    }
+  }
+}
+
 .ticks {
   position: relative;
   width: 100%;
