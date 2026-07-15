@@ -1,75 +1,75 @@
-# React + TypeScript + Vite
+# Work Journal
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A single-page app for tracking work hours. Press **Start** when you begin, **Stop** when you finish, and every session lands on a week calendar so you can see where the time actually went.
 
-Currently, two official plugins are available:
+Runs entirely in the browser — no account, no server, no network calls.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What it does
 
-## React Compiler
+- **Start/Stop timer** with a running total in decimal hours. Reload mid-session and it keeps counting from the original start time.
+- **Week calendar** — 7 day columns × 24 hours, with every recorded session drawn as a block at the time it happened. Hover a block for its exact span; the in-progress session shows as a live block that grows as you work.
+- **Tags** — label what you were working on, either as you go (the input beside Start) or after the fact (click any block). Tagged sessions are coloured by tag, and each week gets a per-tag hours breakdown.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Sessions that run past midnight are split across the two days, so a 23:00–01:30 session appears in both columns rather than vanishing or overflowing.
 
-## Expanding the ESLint configuration
+## Your data
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Everything is stored in `localStorage` under the key `workjournal.tracker`. That means:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- Your journal lives in **one browser profile on one machine**. It does not sync, and it is not backed up anywhere.
+- **Clearing site data deletes your journal.** There is no export yet, so if the history matters to you, copy the key's value out of devtools before you clear anything.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Getting started
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Requires [Bun](https://bun.sh) (this project uses `bun`/`bunx`, not npm — it has a `bun.lock`).
 
+```sh
+bun install   # also activates the git commit hook, see below
+bun run dev   # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Scripts
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Script | What it does |
+| --- | --- |
+| `bun run dev` | Vite dev server with HMR |
+| `bun run build` | Type-check (`tsc -b`), then build to `dist/` |
+| `bun run preview` | Serve the built `dist/` locally |
+| `bun run lint` | ESLint over the repo |
+| `bun run release` | Bump version, regenerate `CHANGELOG.md`, tag |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Project layout
 
 ```
+src/
+  main.tsx                  React entry point
+  App.tsx                   page shell
+  components/Tracker.tsx    owns all timekeeping state
+  components/WeekCalendar.tsx   the week grid (presentational)
+  lib/intervals.ts          types, storage, date maths, day-splitting
+```
+
+The data model is the interesting part: a session is stored as a `{ start, end, tag? }` interval and the total is *derived* from the list, rather than the total being accumulated and the timestamps thrown away. That is what makes the calendar possible.
+
+Calendar blocks are positioned as percentages of each day's *real* length, so 23- and 25-hour daylight-saving days stay correct.
+
+## Commits and releases
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, …). This is enforced by a commitlint `commit-msg` hook, installed automatically by `bun install`:
+
+```
+$ git commit -m "fixed stuff"
+✖   subject may not be empty [subject-empty]
+✖   type may not be empty [type-empty]
+```
+
+`CHANGELOG.md` is generated from those messages by `bun run release` — edit the commits, not the file. Because the project is pre-1.0, a `feat:` only bumps the patch digit; use `bun run release -- --release-as minor` when you want a `0.x` bump.
+
+See [CLAUDE.md](CLAUDE.md) for the fuller architecture notes.
+
+## Known gaps
+
+- **No tests.** No test framework is configured; changes are verified by building and running the app.
+- **No export/import**, so no way to move a journal between browsers.
+- **Sessions cannot be deleted or their times edited** — only retagged.
+- Past 12 distinct tags, tag colours repeat (the labels still disambiguate).

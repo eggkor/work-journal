@@ -52,6 +52,6 @@ Storage is versioned (`version: 2`). `loadState` discards any save lacking that 
 
 ## Notes
 
-- `README.md` is the unmodified Vite starter template and does not describe this app.
+- `README.md` describes the app for humans (what it does, data caveats, scripts, known gaps); this file carries the architecture detail. Keep them in step when behaviour changes.
 - TypeScript config is split: `tsconfig.app.json` (browser/`src`) and `tsconfig.node.json` (Vite config), referenced from the root `tsconfig.json`.
 - ESLint uses the flat-config format (`eslint.config.js`) with the TypeScript, react-hooks, and react-refresh plugins; `dist` is ignored.
