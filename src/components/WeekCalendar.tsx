@@ -7,6 +7,8 @@ import {
   segmentsForWeek,
   startOfDay,
   startOfWeek,
+  tagTotals,
+  UNTAGGED,
   type DaySegment,
   type Interval,
 } from "../lib/intervals";
@@ -25,6 +27,7 @@ const tooltip = (segment: DaySegment) => {
   const span = `${timeLabel(segment.start)} – ${timeLabel(segment.end)}`;
   const duration = `${hoursOf(segment).toFixed(2)}h`;
   const notes = [
+    segment.tag,
     segment.continuesFromPrevDay && "continued from the previous day",
     segment.continuesNextDay && "continues into the next day",
     segment.isLive && "in progress",
@@ -39,10 +42,32 @@ type Props = {
   isWorking: boolean;
   startTime: number;
   now: number;
+  currentTag: string;
+  knownTags: string[];
+  /** Tag -> hue, from the owner so colours are consistent across weeks. */
+  hues: Map<string, number>;
+  onRetag: (sourceStart: number, tag: string) => void;
 };
 
-const WeekCalendar = ({ intervals, isWorking, startTime, now }: Props) => {
+const WeekCalendar = ({
+  intervals,
+  isWorking,
+  startTime,
+  now,
+  currentTag,
+  knownTags,
+  hues,
+  onRetag,
+}: Props) => {
+  /** Blocks are tinted by tag; untagged ones fall back to the app accent. */
+  const hueStyle = (tag: string | undefined) => {
+    const hue = tag ? hues.get(tag) : undefined;
+    return hue === undefined ? undefined : ({ "--tag-hue": hue } as React.CSSProperties);
+  };
+
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [editing, setEditing] = useState<DaySegment | null>(null);
+  const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,8 +80,8 @@ const WeekCalendar = ({ intervals, isWorking, startTime, now }: Props) => {
   );
 
   const segments = useMemo(
-    () => segmentsForWeek(intervals, weekStart, isWorking, startTime, now),
-    [intervals, weekStart, isWorking, startTime, now],
+    () => segmentsForWeek(intervals, weekStart, isWorking, startTime, now, currentTag),
+    [intervals, weekStart, isWorking, startTime, now, currentTag],
   );
 
   const segmentsByDay = useMemo(
@@ -68,6 +93,8 @@ const WeekCalendar = ({ intervals, isWorking, startTime, now }: Props) => {
     [days, segments],
   );
 
+  const totals = useMemo(() => tagTotals(segments), [segments]);
+
   const today = startOfDay(new Date()).getTime();
   const isCurrentWeek = weekStart.getTime() === startOfWeek(new Date()).getTime();
 
@@ -75,6 +102,18 @@ const WeekCalendar = ({ intervals, isWorking, startTime, now }: Props) => {
     weekStart,
     6,
   ).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}`;
+
+  const openEditor = (segment: DaySegment) => {
+    setEditing(segment);
+    setDraft(segment.tag ?? "");
+  };
+
+  const closeEditor = () => setEditing(null);
+
+  const saveEditor = () => {
+    if (editing) onRetag(editing.sourceStart, draft);
+    closeEditor();
+  };
 
   return (
     <div className="week-calendar">
@@ -103,6 +142,44 @@ const WeekCalendar = ({ intervals, isWorking, startTime, now }: Props) => {
           Today
         </button>
       </div>
+
+      {editing && (
+        <div className="tag-editor">
+          <span className="tag-editor-label">
+            {new Date(editing.sourceStart).toLocaleDateString([], {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            })}
+            {" · "}
+            {timeLabel(editing.start)} – {timeLabel(editing.end)}
+          </span>
+          <input
+            type="text"
+            autoFocus
+            list="calendar-tags"
+            placeholder="Tag this session"
+            value={draft}
+            aria-label="Tag for this session"
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") saveEditor();
+              if (event.key === "Escape") closeEditor();
+            }}
+          />
+          <datalist id="calendar-tags">
+            {knownTags.map((tag) => (
+              <option key={tag} value={tag} />
+            ))}
+          </datalist>
+          <button type="button" onClick={saveEditor}>
+            Save
+          </button>
+          <button type="button" onClick={closeEditor}>
+            Cancel
+          </button>
+        </div>
+      )}
 
       <div className="week-scroll" ref={scrollRef}>
         <div className="week-grid">
@@ -139,21 +216,51 @@ const WeekCalendar = ({ intervals, isWorking, startTime, now }: Props) => {
               {segmentsByDay[index].map((segment) => {
                 const top = dayFraction(segment.start, day);
                 const bottom = dayFraction(segment.end, day);
+                const classes = [
+                  "interval-block",
+                  segment.isLive && "is-live",
+                  !segment.tag && "is-untagged",
+                  editing?.sourceStart === segment.sourceStart && "is-editing",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={segment.start}
-                    className={`interval-block${segment.isLive ? " is-live" : ""}`}
-                    style={{ top: `${top * 100}%`, height: `${(bottom - top) * 100}%` }}
+                    className={classes}
+                    style={{
+                      top: `${top * 100}%`,
+                      height: `${(bottom - top) * 100}%`,
+                      ...hueStyle(segment.tag),
+                    }}
                     title={tooltip(segment)}
+                    onClick={() => openEditor(segment)}
                   >
                     <span className="interval-time">{timeLabel(segment.start)}</span>
-                  </div>
+                    {segment.tag && <span className="interval-tag">{segment.tag}</span>}
+                  </button>
                 );
               })}
             </div>
           ))}
         </div>
       </div>
+
+      {totals.length > 0 && (
+        <ul className="tag-legend">
+          {totals.map(({ tag, hours }) => (
+            <li key={tag} className={tag === UNTAGGED ? "is-untagged" : undefined}>
+              <span
+                className="tag-swatch"
+                style={tag === UNTAGGED ? undefined : hueStyle(tag)}
+              />
+              <span className="tag-name">{tag}</span>
+              <span className="tag-hours">{hours.toFixed(2)}h</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 };

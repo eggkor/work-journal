@@ -2,8 +2,8 @@ const STORAGE_KEY = "workjournal.tracker";
 
 const MS_PER_HOUR = 3600 * 1000;
 
-/** A work session, as epoch milliseconds. */
-export type Interval = { start: number; end: number };
+/** A work session, as epoch milliseconds. `tag` is absent when untagged. */
+export type Interval = { start: number; end: number; tag?: string };
 
 export type TrackerState = {
   version: 2;
@@ -12,6 +12,8 @@ export type TrackerState = {
   startTime: number;
   /** Completed sessions only; the running one lives in startTime. */
   intervals: Interval[];
+  /** Tag of the running session, kept here so a mid-session reload retains it. */
+  currentTag: string;
 };
 
 const emptyState = (): TrackerState => ({
@@ -19,7 +21,13 @@ const emptyState = (): TrackerState => ({
   isWorking: false,
   startTime: 0,
   intervals: [],
+  currentTag: "",
 });
+
+/** Empty/whitespace tags are stored as absent rather than "". */
+export const normalizeTag = (tag: string): string | undefined => tag.trim() || undefined;
+
+export const UNTAGGED = "(untagged)";
 
 export const hoursOf = ({ start, end }: Interval) => (end - start) / MS_PER_HOUR;
 
@@ -64,10 +72,13 @@ export type DaySegment = {
   isLive: boolean;
   continuesFromPrevDay: boolean;
   continuesNextDay: boolean;
+  tag?: string;
+  /** Start of the interval this was split from — the identity used to retag it. */
+  sourceStart: number;
 };
 
 export const splitByDay = (interval: Interval, isLive = false): DaySegment[] => {
-  const { start, end } = interval;
+  const { start, end, tag } = interval;
   if (!(end > start)) return [];
 
   const segments: DaySegment[] = [];
@@ -81,6 +92,8 @@ export const splitByDay = (interval: Interval, isLive = false): DaySegment[] => 
       isLive,
       continuesFromPrevDay: cursor > start,
       continuesNextDay: segmentEnd < end,
+      tag,
+      sourceStart: start,
     });
     cursor = segmentEnd;
   }
@@ -97,15 +110,81 @@ export const segmentsForWeek = (
   isWorking: boolean,
   startTime: number,
   now: number,
+  currentTag = "",
 ): DaySegment[] => {
   const from = weekStart.getTime();
   const to = addDays(weekStart, 7).getTime();
 
   const all = intervals.flatMap((interval) => splitByDay(interval));
-  if (isWorking) all.push(...splitByDay({ start: startTime, end: now }, true));
+  if (isWorking) {
+    all.push(
+      ...splitByDay({ start: startTime, end: now, tag: normalizeTag(currentTag) }, true),
+    );
+  }
 
   return all.filter((segment) => segment.start < to && segment.end > from);
 };
+
+/**
+ * The 12 hues 30° apart, so any two are >=30° apart by construction rather than
+ * by eye. Ordered to give strong contrast between consecutively-assigned tags.
+ */
+const TAG_HUES = [210, 30, 120, 300, 60, 240, 330, 150, 270, 90, 180, 0];
+
+/**
+ * Hue per tag, assigned in order of first use.
+ *
+ * Hashing the tag text instead would be stateless, but any hash collides: with
+ * a 12-hue palette and 8 tags a shared colour is near-certain, and hashing to
+ * `% 360` merely trades collisions for near-misses (337 vs 341 both read pink).
+ * Ordering by first use keeps colours *both* distinct and stable — a tag's
+ * first use never changes, so its colour never changes, and a new tag simply
+ * takes the next free hue. Only past `TAG_HUES.length` distinct tags do colours
+ * repeat, and the labels disambiguate.
+ *
+ * Derive this from *all* intervals, never a single week, or a tag would change
+ * colour as you page between weeks.
+ */
+export const tagHues = (intervals: Interval[], currentTag = "", startTime = 0) => {
+  const firstUse = new Map<string, number>();
+  for (const { tag, start } of intervals) {
+    if (!tag) continue;
+    const seen = firstUse.get(tag);
+    if (seen === undefined || start < seen) firstUse.set(tag, start);
+  }
+
+  // An unsaved running tag is newest, so it sorts last and takes the next hue.
+  const live = normalizeTag(currentTag);
+  if (live && !firstUse.has(live)) {
+    firstUse.set(live, startTime || Number.MAX_SAFE_INTEGER);
+  }
+
+  return new Map(
+    [...firstUse.entries()]
+      .sort(([aTag, aStart], [bTag, bStart]) => aStart - bStart || aTag.localeCompare(bTag))
+      .map(([tag], index) => [tag, TAG_HUES[index % TAG_HUES.length]] as const),
+  );
+};
+
+/** Hours per tag for the given segments, largest first. Untagged sorts last. */
+export const tagTotals = (segments: DaySegment[]) => {
+  const totals = new Map<string, number>();
+  for (const segment of segments) {
+    const key = segment.tag ?? UNTAGGED;
+    totals.set(key, (totals.get(key) ?? 0) + hoursOf(segment));
+  }
+  return [...totals.entries()]
+    .map(([tag, hours]) => ({ tag, hours }))
+    .sort((a, b) => {
+      if (a.tag === UNTAGGED) return 1;
+      if (b.tag === UNTAGGED) return -1;
+      return b.hours - a.hours;
+    });
+};
+
+/** Every tag used so far, for input autocomplete. */
+export const knownTags = (intervals: Interval[]) =>
+  [...new Set(intervals.map((i) => i.tag).filter((t): t is string => Boolean(t)))].sort();
 
 /** Fraction of the day (0-1) at which a timestamp falls, DST-aware. */
 export const dayFraction = (timestamp: number, dayStart: Date) => {
@@ -126,6 +205,8 @@ export const loadState = (): TrackerState => {
       isWorking: Boolean(parsed.isWorking),
       startTime: parsed.startTime ?? 0,
       intervals: parsed.intervals,
+      // Tags were added after v2 shipped; older v2 saves simply have none.
+      currentTag: parsed.currentTag ?? "",
     };
   } catch {
     // ignore corrupt/unavailable storage and fall back to defaults

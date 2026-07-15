@@ -166,6 +166,47 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  .tracker-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .counter {
+    margin-bottom: 0;
+  }
+}
+
+.tag-input,
+.tag-editor input {
+  font: inherit;
+  font-size: 15px;
+  padding: 5px 10px;
+  min-width: 0;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  transition: border-color 0.3s;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+}
+
+.tag-input {
+  width: 260px;
+
+  @media (max-width: 1024px) {
+    width: 100%;
+  }
 }
 
 .week-calendar {
@@ -300,33 +341,154 @@
   }
 
   .interval-block {
+    /* --tag-hue is set inline per block; untagged blocks override below. */
+    --tag-color: hsl(var(--tag-hue) 60% 40%);
+    --tag-fill: hsl(var(--tag-hue) 60% 45% / 0.18);
+    --tag-line: hsl(var(--tag-hue) 60% 45% / 0.6);
+
     position: absolute;
     inset-inline: 2px;
     min-height: 3px;
     overflow: hidden;
+    display: block;
+    padding: 0;
+    text-align: left;
+    font: inherit;
     border-radius: 4px;
-    background: var(--accent-bg);
-    border: 1px solid var(--accent-border);
-    color: var(--accent);
-    cursor: default;
+    background: var(--tag-fill);
+    border: 1px solid var(--tag-line);
+    color: var(--tag-color);
+    cursor: pointer;
+    transition: filter 0.15s;
+
+    &:hover {
+      filter: brightness(1.08) saturate(1.15);
+    }
+    &:focus-visible,
+    &.is-editing {
+      outline: 2px solid var(--tag-color);
+      outline-offset: 1px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      --tag-color: hsl(var(--tag-hue) 70% 72%);
+      --tag-fill: hsl(var(--tag-hue) 70% 60% / 0.22);
+      --tag-line: hsl(var(--tag-hue) 70% 65% / 0.65);
+    }
+
+    &.is-untagged {
+      --tag-color: var(--accent);
+      --tag-fill: var(--accent-bg);
+      --tag-line: var(--accent-border);
+    }
 
     .interval-time {
       display: block;
-      padding: 1px 4px;
+      padding: 1px 4px 0;
       font-family: var(--mono);
       font-size: 10px;
       white-space: nowrap;
+    }
+
+    .interval-tag {
+      display: block;
+      padding: 0 4px 1px;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 500;
+      overflow-wrap: anywhere;
     }
 
     &.is-live {
       border-style: dashed;
       background: repeating-linear-gradient(
         45deg,
-        var(--accent-bg),
-        var(--accent-bg) 6px,
+        var(--tag-fill),
+        var(--tag-fill) 6px,
         transparent 6px,
         transparent 12px
       );
+    }
+  }
+
+  .tag-editor {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    background: var(--accent-bg);
+
+    input {
+      flex: 1 1 auto;
+    }
+
+    .tag-editor-label {
+      font-family: var(--mono);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    button {
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      color: var(--accent);
+      background: var(--bg);
+      border: 1px solid var(--accent-border);
+
+      &:hover {
+        border-color: var(--accent);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      flex-wrap: wrap;
+    }
+  }
+
+  .tag-legend {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 0;
+    margin: 12px 0 0;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .tag-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex: none;
+      background: hsl(var(--tag-hue) 60% 45% / 0.35);
+      border: 1px solid hsl(var(--tag-hue) 60% 45%);
+    }
+
+    li.is-untagged .tag-swatch {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+    }
+
+    .tag-name {
+      color: var(--text-h);
+    }
+
+    .tag-hours {
+      font-family: var(--mono);
+      font-size: 12px;
     }
   }
 }

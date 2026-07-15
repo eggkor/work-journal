@@ -1,6 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { loadState, saveState, totalHours, type Interval } from "../lib/intervals";
+import {
+  knownTags,
+  loadState,
+  normalizeTag,
+  saveState,
+  tagHues,
+  totalHours,
+  type Interval,
+} from "../lib/intervals";
 import WeekCalendar from "./WeekCalendar";
 
 const Tracker = () => {
@@ -8,11 +16,12 @@ const Tracker = () => {
   const [isWorking, setIsWorking] = useState(initial.isWorking);
   const [intervals, setIntervals] = useState<Interval[]>(initial.intervals);
   const [startTime, setStartTime] = useState(initial.startTime);
+  const [currentTag, setCurrentTag] = useState(initial.currentTag);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    saveState({ version: 2, isWorking, startTime, intervals });
-  }, [isWorking, startTime, intervals]);
+    saveState({ version: 2, isWorking, startTime, intervals, currentTag });
+  }, [isWorking, startTime, intervals, currentTag]);
 
   useEffect(() => {
     if (!isWorking) return;
@@ -22,11 +31,19 @@ const Tracker = () => {
   }, [isWorking]);
 
   const displayTime = totalHours(intervals, isWorking, startTime, now);
+  const tags = knownTags(intervals);
+  // Derived from every interval, not just the shown week, so colours hold still.
+  const hues = useMemo(
+    () => tagHues(intervals, currentTag, startTime),
+    [intervals, currentTag, startTime],
+  );
 
   const handleClick = () => {
     if (isWorking) {
       const end = Date.now();
-      if (end > startTime) setIntervals([...intervals, { start: startTime, end }]);
+      if (end > startTime) {
+        setIntervals([...intervals, { start: startTime, end, tag: normalizeTag(currentTag) }]);
+      }
       setStartTime(0);
     } else {
       const start = Date.now();
@@ -36,15 +53,48 @@ const Tracker = () => {
     setIsWorking(!isWorking);
   };
 
+  /** Retag by source start: the running session if it matches, else a saved one. */
+  const handleRetag = (sourceStart: number, tag: string) => {
+    if (isWorking && sourceStart === startTime) {
+      setCurrentTag(tag);
+      return;
+    }
+    setIntervals(
+      intervals.map((interval) =>
+        interval.start === sourceStart ? { ...interval, tag: normalizeTag(tag) } : interval,
+      ),
+    );
+  };
+
   return (
     <div className="tracker">
       <p>Time: {displayTime.toFixed(2)}h</p>
-      <button onClick={handleClick} className="counter">{isWorking ? "Stop" : "Start"}</button>
+      <div className="tracker-controls">
+        <input
+          type="text"
+          className="tag-input"
+          list="tracker-tags"
+          placeholder="What are you working on?"
+          value={currentTag}
+          onChange={(event) => setCurrentTag(event.target.value)}
+          aria-label="Tag for this session"
+        />
+        <datalist id="tracker-tags">
+          {tags.map((tag) => (
+            <option key={tag} value={tag} />
+          ))}
+        </datalist>
+        <button onClick={handleClick} className="counter">{isWorking ? "Stop" : "Start"}</button>
+      </div>
       <WeekCalendar
         intervals={intervals}
         isWorking={isWorking}
         startTime={startTime}
         now={now}
+        currentTag={currentTag}
+        knownTags={tags}
+        hues={hues}
+        onRetag={handleRetag}
       />
     </div>
   );
