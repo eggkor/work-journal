@@ -18,7 +18,9 @@ There is no test framework configured.
 
 ## Commits and releases
 
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, where `type` is one of `feat`, `fix`, `perf`, `refactor`, `revert`, `docs`, `style`, `test`, `build`, `ci`, `chore`. This is not merely style — `CHANGELOG.md` is generated *from* these messages, so a commit typed `chore` when it adds a feature is invisible to users reading the changelog. Nothing enforces the format at commit time; it is on you.
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, where `type` is one of `feat`, `fix`, `perf`, `refactor`, `revert`, `docs`, `style`, `test`, `build`, `ci`, `chore`. This is not merely style — `CHANGELOG.md` is generated *from* these messages, so a commit typed `chore` when it adds a feature is invisible to users reading the changelog.
+
+A commitlint `commit-msg` hook (`.husky/commit-msg`, config in `commitlint.config.js`) rejects non-conventional messages at commit time. Husky is wired up by the `prepare` script, so `bun install` activates the hook in a fresh clone — no manual step. `git commit --no-verify` bypasses it if you genuinely need to.
 
 `bun run release` runs [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version), which infers the next semver from the commits since the last tag (`fix:` → patch, `feat:` → minor, `BREAKING CHANGE:` in the body → major), rewrites `CHANGELOG.md`, commits that as `chore(release): x.y.z`, and creates tag `vx.y.z`. Useful flags:
 
