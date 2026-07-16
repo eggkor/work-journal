@@ -36,6 +36,13 @@ Import workjournal-2026-07-15.json?
 
 A running session is not included in an export until you Stop it. Sessions are matched by a stable id, so a journal can be merged across devices without duplicating.
 
+## Security
+
+Dependencies are scanned two ways:
+
+- **`bun audit`** runs in CI, checking `bun.lock` against the advisory database and failing on high/critical vulnerabilities.
+- **[Dependabot](.github/dependabot.yml)** opens weekly PRs to bump vulnerable or stale packages, and to keep the GitHub Actions current.
+
 ## Getting started
 
 Requires [Bun](https://bun.sh) (this project uses `bun`/`bunx`, not npm — it has a `bun.lock`).
