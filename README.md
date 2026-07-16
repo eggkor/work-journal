@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/eggkor/work-journal/actions/workflows/ci.yml/badge.svg)](https://github.com/eggkor/work-journal/actions/workflows/ci.yml)
 
+**Live:** [eggkor.github.io/work-journal](https://eggkor.github.io/work-journal/)
+
 A single-page app for tracking work hours. Press **Start** when you begin, **Stop** when you finish, and every session lands on a week calendar so you can see where the time actually went.
 
 Runs entirely in the browser — no account, no server, no network calls.
@@ -96,6 +98,10 @@ $ git commit -m "fixed stuff"
 `CHANGELOG.md` is generated from those messages by `bun run release` — edit the commits, not the file. Because the project is pre-1.0, a `feat:` only bumps the patch digit; use `bun run release -- --release-as minor` when you want a `0.x` bump.
 
 See [CLAUDE.md](CLAUDE.md) for the fuller architecture notes.
+
+## Deployment
+
+Every push to `main` that passes lint, build, unit tests, and e2e is published automatically to [GitHub Pages](https://eggkor.github.io/work-journal/) by the `deploy` job in [`ci.yml`](.github/workflows/ci.yml) — nothing to run by hand. See CLAUDE.md for how the base path is handled.
 
 ## Known gaps
 

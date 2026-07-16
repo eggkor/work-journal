@@ -34,6 +34,12 @@ A commitlint `commit-msg` hook (`.husky/commit-msg`, config in `commitlint.confi
 
 `.versionrc.json` decides which types appear in the changelog; `docs`/`style`/`test`/`build`/`ci`/`chore` are deliberately hidden as noise. `CHANGELOG.md` is generated — edit the commits, not the file.
 
+## Deployment
+
+The app is a static build, so it ships to [GitHub Pages](https://eggkor.github.io/work-journal/) with no server. `.github/workflows/ci.yml` adds a `deploy` job that runs only `on: push` to `main` (never on PRs) and only after `needs: [check, e2e]` succeed, so nothing broken ever publishes. It builds with `bun run build`, then hands `dist/` to the official `actions/upload-pages-artifact` + `actions/deploy-pages` pair — no gh-pages branch, no deploy token to manage, just the `pages: write` / `id-token: write` permissions Pages' OIDC deployment needs.
+
+Because `eggkor/work-journal` is a project (not user/org) Pages site, the app is served from a subpath: `https://eggkor.github.io/work-journal/`, not the domain root. Vite's `base` therefore has to be `/work-journal/` for that one build — but *not* for local dev, `bun run build` run by hand, or the `vite preview` that Playwright's e2e suite builds and serves (see Commands above) — those all still expect `/`. Rather than branch on Vite's `command` (which can't tell "the deploy's production build" apart from "e2e's production build" — both are `vite build`), `vite.config.ts` reads a `GITHUB_PAGES` env var that only the deploy job sets. Bump it if the repo is ever renamed.
+
 ## Architecture
 
 The app is four source files plus one library module:
