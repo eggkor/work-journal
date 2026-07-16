@@ -1,5 +1,7 @@
 # Work Journal
 
+[![CI](https://github.com/eggkor/work-journal/actions/workflows/ci.yml/badge.svg)](https://github.com/eggkor/work-journal/actions/workflows/ci.yml)
+
 A single-page app for tracking work hours. Press **Start** when you begin, **Stop** when you finish, and every session lands on a week calendar so you can see where the time actually went.
 
 Runs entirely in the browser — no account, no server, no network calls.
