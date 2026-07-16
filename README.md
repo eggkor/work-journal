@@ -51,8 +51,11 @@ bun run dev   # http://localhost:5173
 | `bun run build` | Type-check (`tsc -b`), then build to `dist/` |
 | `bun run preview` | Serve the built `dist/` locally |
 | `bun run lint` | ESLint over the repo |
-| `bun run test` | Run the Vitest suite once (`test:watch` to re-run on change) |
+| `bun run test` | Run the Vitest unit suite once (`test:watch` to re-run on change) |
+| `bun run e2e` | Run the Playwright end-to-end suite (`e2e:ui` for the runner UI) |
 | `bun run release` | Bump version, regenerate `CHANGELOG.md`, tag |
+
+The first `bun run e2e` on a fresh clone needs the browser binary: `bunx playwright install chromium`.
 
 ## Project layout
 
@@ -87,6 +90,6 @@ See [CLAUDE.md](CLAUDE.md) for the fuller architecture notes.
 
 ## Known gaps
 
-- **Tests cover the pure `src/lib/` logic only** (via Vitest — `bun run test`); the React components have no automated coverage yet, so UI changes are still verified by building and running the app.
+- **Two test layers: Vitest** (`bun run test`) for the pure `src/lib/` logic and **Playwright** (`bun run e2e`) for the end-to-end UI flows. There are no React component-unit tests in between — that middle layer is intentionally skipped, with e2e covering the integration surface instead.
 - **Sessions cannot be deleted** — but a saved session can be retagged and its start/end times edited (click any block).
 - Past 12 distinct tags, tag colours repeat (the labels still disambiguate).
