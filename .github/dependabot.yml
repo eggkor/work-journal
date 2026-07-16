@@ -5,6 +5,13 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # TypeScript 7 is the native-compiler rewrite with a different internal
+      # module layout; typescript-eslint 8.x crashes on it
+      # (`Cannot read properties of undefined (reading 'Cjs')` in
+      # typescript-estree). Re-allow once typescript-eslint ships support.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   # Keep the pinned GitHub Actions current — the same maintenance the
   # "bump actions off the deprecated Node 20 runtime" commit did by hand.
   - package-ecosystem: "github-actions"
