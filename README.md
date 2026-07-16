@@ -9,6 +9,7 @@ Runs entirely in the browser — no account, no server, no network calls.
 - **Start/Stop timer** with a running total in decimal hours. Reload mid-session and it keeps counting from the original start time.
 - **Week calendar** — 7 day columns × 24 hours, with every recorded session drawn as a block at the time it happened. Hover a block for its exact span; the in-progress session shows as a live block that grows as you work.
 - **Tags** — label what you were working on, either as you go (the input beside Start) or after the fact (click any block). Tagged sessions are coloured by tag, and each week gets a per-tag hours breakdown.
+- **Editing** — clicking a saved block also lets you adjust its start and end times.
 - **Export / import** — download your journal as a JSON file, and import one back. Importing shows you what will change and lets you *merge* (keep both sides, newest copy of anything that differs) or *replace*.
 
 Sessions that run past midnight are split across the two days, so a 23:00–01:30 session appears in both columns rather than vanishing or overflowing.
@@ -86,5 +87,5 @@ See [CLAUDE.md](CLAUDE.md) for the fuller architecture notes.
 ## Known gaps
 
 - **No tests.** No test framework is configured; changes are verified by building and running the app.
-- **Sessions cannot be deleted or their times edited** — only retagged.
+- **Sessions cannot be deleted** — but a saved session can be retagged and its start/end times edited (click any block).
 - Past 12 distinct tags, tag colours repeat (the labels still disambiguate).

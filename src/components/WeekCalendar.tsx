@@ -23,6 +23,19 @@ const INITIAL_HOUR = 7;
 const timeLabel = (timestamp: number) =>
   new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/** Epoch ms -> the "YYYY-MM-DDTHH:mm" a datetime-local input expects, in local time. */
+const toInputValue = (timestamp: number) => {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+};
+
+/** Parse a datetime-local value as local time; NaN when empty or malformed. */
+const fromInputValue = (value: string) => new Date(value).getTime();
+
 const tooltip = (segment: DaySegment) => {
   const span = `${timeLabel(segment.start)} – ${timeLabel(segment.end)}`;
   const duration = `${hoursOf(segment).toFixed(2)}h`;
@@ -47,6 +60,7 @@ type Props = {
   /** Tag -> hue, from the owner so colours are consistent across weeks. */
   hues: Map<string, number>;
   onRetag: (sourceId: string, tag: string) => void;
+  onReschedule: (sourceId: string, start: number, end: number) => void;
 };
 
 const WeekCalendar = ({
@@ -58,6 +72,7 @@ const WeekCalendar = ({
   knownTags,
   hues,
   onRetag,
+  onReschedule,
 }: Props) => {
   /** Blocks are tinted by tag; untagged ones fall back to the app accent. */
   const hueStyle = (tag: string | undefined) => {
@@ -68,6 +83,8 @@ const WeekCalendar = ({
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [editing, setEditing] = useState<DaySegment | null>(null);
   const [draft, setDraft] = useState("");
+  const [startDraft, setStartDraft] = useState("");
+  const [endDraft, setEndDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -103,15 +120,38 @@ const WeekCalendar = ({
     6,
   ).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}`;
 
+  // The clicked block is only a day-segment; times are edited on the whole
+  // source interval, which the live session doesn't have until Stop.
+  const editingInterval = editing
+    ? intervals.find((interval) => interval.id === editing.sourceId)
+    : undefined;
+
+  const startMs = fromInputValue(startDraft);
+  const endMs = fromInputValue(endDraft);
+  const timesValid = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs;
+
   const openEditor = (segment: DaySegment) => {
     setEditing(segment);
     setDraft(segment.tag ?? "");
+    const interval = intervals.find((i) => i.id === segment.sourceId);
+    setStartDraft(interval ? toInputValue(interval.start) : "");
+    setEndDraft(interval ? toInputValue(interval.end) : "");
   };
 
   const closeEditor = () => setEditing(null);
 
   const saveEditor = () => {
-    if (editing) onRetag(editing.sourceId, draft);
+    if (!editing) return;
+    if (editingInterval) {
+      const changed =
+        startDraft !== toInputValue(editingInterval.start) ||
+        endDraft !== toInputValue(editingInterval.end);
+      if (changed) {
+        if (!timesValid) return; // keep the editor open so the times can be fixed
+        onReschedule(editing.sourceId, startMs, endMs);
+      }
+    }
+    onRetag(editing.sourceId, draft);
     closeEditor();
   };
 
@@ -151,9 +191,43 @@ const WeekCalendar = ({
               day: "numeric",
               month: "short",
             })}
-            {" · "}
-            {timeLabel(editing.start)} – {timeLabel(editing.end)}
+            {!editingInterval && (
+              <>
+                {" · "}
+                {timeLabel(editing.start)} – {timeLabel(editing.end)}
+              </>
+            )}
           </span>
+          {editingInterval && (
+            <>
+              <label className="time-field">
+                <span>Start</span>
+                <input
+                  type="datetime-local"
+                  value={startDraft}
+                  aria-label="Start time"
+                  onChange={(event) => setStartDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") saveEditor();
+                    if (event.key === "Escape") closeEditor();
+                  }}
+                />
+              </label>
+              <label className="time-field">
+                <span>End</span>
+                <input
+                  type="datetime-local"
+                  value={endDraft}
+                  aria-label="End time"
+                  onChange={(event) => setEndDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") saveEditor();
+                    if (event.key === "Escape") closeEditor();
+                  }}
+                />
+              </label>
+            </>
+          )}
           <input
             type="text"
             autoFocus
@@ -172,7 +246,11 @@ const WeekCalendar = ({
               <option key={tag} value={tag} />
             ))}
           </datalist>
-          <button type="button" onClick={saveEditor}>
+          <button
+            type="button"
+            onClick={saveEditor}
+            disabled={Boolean(editingInterval) && !timesValid}
+          >
             Save
           </button>
           <button type="button" onClick={closeEditor}>

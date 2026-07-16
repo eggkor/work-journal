@@ -74,6 +74,17 @@ const Tracker = () => {
     );
   };
 
+  /** Move a saved session's start/end by id. The live session has no row yet. */
+  const handleReschedule = (sourceId: string, start: number, end: number) => {
+    setIntervals(
+      intervals.map((interval) =>
+        interval.id === sourceId
+          ? { ...interval, start, end, updatedAt: Date.now() }
+          : interval,
+      ),
+    );
+  };
+
   return (
     <div className="tracker">
       <p>Worked hours today: {displayTime.toFixed(2)}h</p>
@@ -103,6 +114,7 @@ const Tracker = () => {
         knownTags={tags}
         hues={hues}
         onRetag={handleRetag}
+        onReschedule={handleReschedule}
       />
       <JournalIO
         intervals={intervals}

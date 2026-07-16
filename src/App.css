@@ -431,6 +431,25 @@
       white-space: nowrap;
     }
 
+    .time-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--text);
+      white-space: nowrap;
+
+      input {
+        flex: 0 0 auto;
+      }
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     button {
       font-size: 13px;
       padding: 4px 10px;
