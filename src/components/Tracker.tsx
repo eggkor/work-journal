@@ -59,14 +59,16 @@ const Tracker = () => {
     setIsWorking(!isWorking);
   };
 
+  // Functional updates so a single Save that both reschedules and retags
+  // composes: each maps the *previous* intervals, not one stale snapshot.
   /** Retag by id: the running session if it matches, else a saved one. */
   const handleRetag = (sourceId: string, tag: string) => {
     if (sourceId === LIVE_ID) {
       setCurrentTag(tag);
       return;
     }
-    setIntervals(
-      intervals.map((interval) =>
+    setIntervals((prev) =>
+      prev.map((interval) =>
         interval.id === sourceId
           ? { ...interval, tag: normalizeTag(tag), updatedAt: Date.now() }
           : interval,
@@ -76,8 +78,8 @@ const Tracker = () => {
 
   /** Move a saved session's start/end by id. The live session has no row yet. */
   const handleReschedule = (sourceId: string, start: number, end: number) => {
-    setIntervals(
-      intervals.map((interval) =>
+    setIntervals((prev) =>
+      prev.map((interval) =>
         interval.id === sourceId
           ? { ...interval, start, end, updatedAt: Date.now() }
           : interval,
