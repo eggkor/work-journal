@@ -8,7 +8,7 @@ import {
   normalizeTag,
   saveState,
   tagHues,
-  totalHours,
+  todayHours,
   type Interval,
 } from "../lib/intervals";
 import JournalIO from "./JournalIO";
@@ -33,7 +33,7 @@ const Tracker = () => {
     return () => clearInterval(id);
   }, [isWorking]);
 
-  const displayTime = totalHours(intervals, isWorking, startTime, now);
+  const displayTime = todayHours(intervals, isWorking, startTime, now);
   const tags = knownTags(intervals);
   // Derived from every interval, not just the shown week, so colours hold still.
   const hues = useMemo(
@@ -76,7 +76,7 @@ const Tracker = () => {
 
   return (
     <div className="tracker">
-      <p>Time: {displayTime.toFixed(2)}h</p>
+      <p>Worked hours today: {displayTime.toFixed(2)}h</p>
       <div className="tracker-controls">
         <input
           type="text"

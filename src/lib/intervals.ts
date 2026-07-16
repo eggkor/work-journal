@@ -55,14 +55,28 @@ type Span = { start: number; end: number };
 
 export const hoursOf = ({ start, end }: Span) => (end - start) / MS_PER_HOUR;
 
-export const totalHours = (
+/** Hours of a span that fall within [from, to); 0 if it lies wholly outside. */
+const hoursWithin = ({ start, end }: Span, from: number, to: number) => {
+  const clippedStart = Math.max(start, from);
+  const clippedEnd = Math.min(end, to);
+  return clippedEnd > clippedStart ? hoursOf({ start: clippedStart, end: clippedEnd }) : 0;
+};
+
+/**
+ * Hours worked on the calendar day containing `now`, counting only the portion
+ * of each session that falls within today — a session crossing midnight
+ * contributes just its part after 00:00. The running session is clipped too.
+ */
+export const todayHours = (
   intervals: Interval[],
   isWorking: boolean,
   startTime: number,
   now: number,
 ) => {
-  const completed = intervals.reduce((sum, i) => sum + hoursOf(i), 0);
-  return isWorking ? completed + hoursOf({ start: startTime, end: now }) : completed;
+  const from = startOfDay(new Date(now)).getTime();
+  const to = addDays(new Date(from), 1).getTime();
+  const completed = intervals.reduce((sum, i) => sum + hoursWithin(i, from, to), 0);
+  return isWorking ? completed + hoursWithin({ start: startTime, end: now }, from, to) : completed;
 };
 
 export const startOfDay = (date: Date) =>
