@@ -1,9 +1,14 @@
 name: CI
 
 on:
+  # Skip docs-only changes: nothing here lints, builds, or tests Markdown.
+  # A mixed commit (code + docs) still runs, since the filter only skips when
+  # every changed file matches.
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'LICENSE']
   pull_request:
+    paths-ignore: ['**/*.md', 'LICENSE']
 
 # Cancel a superseded run when new commits land on the same ref.
 concurrency:
