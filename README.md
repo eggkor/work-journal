@@ -51,6 +51,7 @@ bun run dev   # http://localhost:5173
 | `bun run build` | Type-check (`tsc -b`), then build to `dist/` |
 | `bun run preview` | Serve the built `dist/` locally |
 | `bun run lint` | ESLint over the repo |
+| `bun run test` | Run the Vitest suite once (`test:watch` to re-run on change) |
 | `bun run release` | Bump version, regenerate `CHANGELOG.md`, tag |
 
 ## Project layout
@@ -86,6 +87,6 @@ See [CLAUDE.md](CLAUDE.md) for the fuller architecture notes.
 
 ## Known gaps
 
-- **No tests.** No test framework is configured; changes are verified by building and running the app.
+- **Tests cover the pure `src/lib/` logic only** (via Vitest — `bun run test`); the React components have no automated coverage yet, so UI changes are still verified by building and running the app.
 - **Sessions cannot be deleted** — but a saved session can be retagged and its start/end times edited (click any block).
 - Past 12 distinct tags, tag colours repeat (the labels still disambiguate).

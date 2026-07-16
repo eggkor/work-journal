@@ -13,8 +13,9 @@ Work Journal is a single-page React app for tracking work hours. It is a Vite + 
 - `bun run lint` — run ESLint over the repo
 - `bun run preview` — serve the built `dist/` locally
 - `bun run release` — bump the version, regenerate `CHANGELOG.md`, and tag (see below)
+- `bun run test` — run the Vitest suite once; `bun run test:watch` re-runs on change
 
-There is no test framework configured.
+Tests use **Vitest**, chosen over Jest because it reuses the existing Vite config and transform (no `ts-jest`/babel/ESM glue) while keeping a Jest-compatible `describe/it/expect` API. Config is the `test` block in `vite.config.ts` (`environment: 'node'`); tests import from `vitest` explicitly rather than relying on globals, so no `tsconfig` change is needed. Coverage is deliberately limited to the pure `src/lib/` modules (`intervals.test.ts`, `journal.test.ts`) — the day math, tag-hue assignment, and parse/merge/import contracts — where the logic is subtle and DOM-free; `localStorage` in `loadState` tests is a `vi.stubGlobal` shim. Component/DOM tests are intentionally out of scope for now.
 
 ## Commits and releases
 
