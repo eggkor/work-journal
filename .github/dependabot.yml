@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # App dependencies (reads bun.lock): open PRs to bump vulnerable/stale packages.
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  # Keep the pinned GitHub Actions current — the same maintenance the
+  # "bump actions off the deprecated Node 20 runtime" commit did by hand.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
