@@ -96,7 +96,7 @@ jobs:
           # Flips vite.config.ts's base to "/work-journal/" for this build only.
           GITHUB_PAGES: "true"
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
       - uses: actions/deploy-pages@v4
